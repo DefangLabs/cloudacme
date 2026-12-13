@@ -19,7 +19,7 @@ jobs:
         uses: reviewdog/action-actionlint@63472f129a96809089d4399247e62e489ab2d3ec # v1.85.1
         with:
           reporter: local
-          filter_mode: nolint
+          filter_mode: nofilter
           fail_level: any
           actionlint_flags: -ignore 'constant expression "false" in condition'
       - name: Check that third-party actions are pinned to a commit SHA
