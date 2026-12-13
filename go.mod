@@ -1,6 +1,6 @@
 module github.com/DefangLabs/cloudacme
 
-go 1.24.0
+go 1.26.12
 
 require (
 	github.com/aws/aws-lambda-go v1.46.0
