@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-actions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run actionlint
+        # A pinned action rather than a curl'd binary, so Dependabot keeps actionlint current.
+        uses: reviewdog/action-actionlint@63472f129a96809089d4399247e62e489ab2d3ec # v1.85.1
+        with:
+          reporter: local
+          filter_mode: nofilter
+          fail_level: any
+          actionlint_flags: -ignore 'constant expression "false" in condition'
+      - name: Check that third-party actions are pinned to a commit SHA
+        run: |
+          # Our own DefangLabs/* actions and local ./ actions are exempt.
+          if grep -rPn '^\s+uses:\s+(?!DefangLabs/)\S+@(?![0-9a-f]{40}\b)' .github/workflows/ .github/actions/ 2>/dev/null; then
+            echo "::error::Found third-party actions not pinned to a commit SHA. Use the full SHA with a version comment, e.g. actions/checkout@<sha> # v7"
+            exit 1
+          fi
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build ./...
+
+  ci:
+    name: ci
+    if: always()
+    needs: [lint-actions, build]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require every job above to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for result in $RESULTS; do
+            test "$result" = success || exit 1
+          done
