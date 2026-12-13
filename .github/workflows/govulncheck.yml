@@ -1,0 +1,44 @@
+name: govulncheck
+
+# Reports known vulnerabilities in code we actually call (including the Go
+# standard library at the toolchain version in go.mod). Dependabot covers
+# "vulnerable module version present"; this covers "vulnerable function reachable".
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/govulncheck.yml"
+      - "**.go"
+      - go.mod
+      - go.sum
+  pull_request:
+    paths:
+      - ".github/workflows/govulncheck.yml"
+      - "**.go"
+      - go.mod
+      - go.sum
+  schedule:
+    # New advisories land while the code is unchanged, so also run daily.
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: govulncheck-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          # The action defaults this to "stable", which setup-go prefers over
+          # go-version-file; clear it so the scan uses the go.mod toolchain.
+          go-version-input: ""
+          go-version-file: go.mod
+          go-package: ./...
+          repo-checkout: true
